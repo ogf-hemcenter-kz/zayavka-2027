@@ -391,15 +391,12 @@ function refreshRow(br,id){const it=BYID[id];if(!it)return;const c=calc(br,id&&i
 const WAYS=['План закупа med.ecc.kz','СК-Фармация','Самостоятельно (СКФ не поставил)','Платные услуги'];
 const kC=(br,id)=>`c:${Y()}|${br}|${id}`, kR=(br,id)=>`r:${Y()}|${br}|${id}`, kM=(br,id)=>`m:${Y()}|${br}|${id}`, kB=br=>`bud:${Y()}|${br}`;
 const budOf=br=>(KV[kB(br)]||{}).v||{};
-const limOf=br=>{const b=budOf(br),f=num(b.fund);if(f!=null){const p=num(b.pct);return Math.round((f-(num(b.vtmp)||0))*(p==null?45:p)/100*100)/100}return num(b.sum)};
-function budCard(br){const b=budOf(br),f=num(b.fund),v=num(b.vtmp),p=num(b.pct),L=limOf(br),plan=brStats(br).sum,r=L!=null?L-plan:null;
-  const I=(k,val,w)=>`<input class="fi" style="font-weight:700;width:${w}px" inputmode="decimal" data-bdf="${br}|${k}" value="${val==null?'':fq(val)}" placeholder="введите сумму">`;
-  return `<div class="card" style="margin-top:12px;box-shadow:inset 4px 0 var(--ok)"><div style="display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline">
-   <div><span class="small">Выделено на заявку ЛС и МИ ${Y()}:</span> <b style="font-size:20px">${L!=null?fm(L)+' ₸':'—'}</b></div>
+const limOf=br=>num(budOf(br).sum);
+function budCard(br){const L=limOf(br),plan=brStats(br).sum,r=L!=null?L-plan:null;
+  return `<div class="card" style="margin-top:12px;box-shadow:inset 4px 0 var(--ok)"><div style="display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center">
+   <label class="small">Выделено на заявку ЛС и МИ ${Y()}, ₸ <input class="fi" style="font-weight:700;font-size:17px;width:210px;margin-left:6px" inputmode="decimal" data-bud="${br}" value="${L==null?'':fq(L)}" placeholder="введите сумму"></label>
    ${L?`<div class="small">заявка <b>${fbig(plan)}</b> (${(plan/L*100).toFixed(1)}%) · ${r>=0?`<b style="color:var(--ok)">в резерве ${fbig(r)}</b>`:`<b style="color:var(--no)">превышение ${fbig(-r)}</b>`}</div>`:''}</div>
-  ${L?`<div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,plan/L*100).toFixed(1)}%;background:${plan>L?'var(--no)':'var(--ok)'}"></i></div>`:''}
-  <details style="margin-top:6px"><summary class="small muted" style="cursor:pointer">${f!=null?`расчёт: (${fm(f)}${v?' − ВТМП '+fm(v):''}) × ${p==null?45:p}% · изменить`:'внести сумму'}</summary>
-   <div class="tools" style="align-items:flex-end;margin:8px 0 0;gap:14px"><label class="small">Сумма в фонд, ₸<br>${I('fund',f,190)}</label><label class="small">минус ВТМП, ₸<br>${I('vtmp',v,170)}</label><label class="small">%<br>${I('pct',p==null?45:p,70)}</label></div></details></div>`}
+  ${L?`<div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,plan/L*100).toFixed(1)}%;background:${plan>L?'var(--no)':'var(--ok)'}"></i></div><div class="small muted" style="margin-top:4px">Законтрактовано и экономия по договорам — во вкладке «Исполнение».</div>`:''}</div>`}
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const TODAY=()=>new Date().toISOString().slice(0,10);
 const dfmt=d=>d?String(d).split('-').reverse().join('.'):'';
@@ -412,7 +409,7 @@ function conInfo(c,DM){let sum=0,dsum=0,eco=0,lag=false;const fr=expFrac(c);
   const lines=(c.lines||[]).map(l=>{const q=num(l.q)||0,p=num(l.p)||0,dq=DM[c.cid+'|'+l.id]||0,exp=fr==null?null:q*fr;sum+=q*p;dsum+=Math.min(dq,q)*p;if(num(l.pp)!=null)eco+=(num(l.pp)-p)*q;
     const lg=exp!=null&&exp>0&&dq+1e-9<exp*0.9;if(lg)lag=true;return Object.assign({},l,{q,p,dq,left:Math.max(0,q-dq),exp,lg})});
   return{lines,sum,dsum,eco,lag,done:lines.length&&lines.every(l=>l.left<=0),pct:sum?dsum/sum*100:0}}
-function execStats(br){const DM=dmap(br);let fact=0,deliv=0,eco=0,lag=0;contracts(br).forEach(c=>{const x=conInfo(c,DM);fact+=x.sum;deliv+=x.dsum;eco+=x.eco;if(x.lag)lag++});return{fact,deliv,eco,lag,lim:limOf(br),plan:brStats(br).sum,fund:num(budOf(br).fund),vtmp:num(budOf(br).vtmp)}}
+function execStats(br){const DM=dmap(br);let fact=0,deliv=0,eco=0,lag=0;contracts(br).forEach(c=>{const x=conInfo(c,DM);fact+=x.sum;deliv+=x.dsum;eco+=x.eco;if(x.lag)lag++});return{fact,deliv,eco,lag,lim:limOf(br),plan:brStats(br).sum}}
 const monthsLeft=()=>{const n=new Date(),y=Y();if(n.getFullYear()<y)return 12;if(n.getFullYear()>y)return 0;return Math.max(0,12-n.getMonth()-n.getDate()/31)};
 function monRows(br){
   const DM=dmap(br),cq={},dq={};contracts(br).forEach(c=>(c.lines||[]).forEach(l=>{cq[l.id]=(cq[l.id]||0)+(num(l.q)||0);dq[l.id]=(dq[l.id]||0)+(DM[c.cid+'|'+l.id]||0)}));
@@ -438,7 +435,7 @@ function execScreen(br,tab){
   const b=BR.find(x=>x.id===br),S=execStats(br),L=S.lim;
   let h=`<div style="display:flex;gap:12px;align-items:center;margin-top:8px">${uicon(b)}<div><h1 style="margin:0">${esc(b.n)}</h1><p class="sub" style="margin:2px 0 0">Исполнение ${Y()} года</p></div></div>${brTabs(br,'x')}${warn()}
   <div class="kp" style="margin-top:12px">
-   <div class="card"><div class="l">Выделено на заявку ЛС и МИ, ₸</div>${num(budOf(br).fund)!=null?`<div class="v">${fbig(L)}</div><div class="small muted">из суммы в фонд, без ВТМП · меняется во вкладке «Заявка ${Y()}»</div>`:`<input class="fi" style="margin-top:6px;font-size:18px;font-weight:700" inputmode="decimal" data-bud="${br}" value="${fq(L)}" placeholder="введите сумму">`}</div>
+   <div class="card"><div class="l">Выделено на заявку ЛС и МИ, ₸</div><input class="fi" style="margin-top:6px;font-size:18px;font-weight:700" inputmode="decimal" data-bud="${br}" value="${fq(L)}" placeholder="введите сумму"></div>
    <div class="card"><div class="l">План по заявке</div><div class="v">${fbig(S.plan)}</div>${L?`<div class="small" style="color:${S.plan>L?'var(--no)':'var(--ok)'}">${S.plan>L?'выше лимита на '+fbig(S.plan-L):'в лимите, запас '+fbig(L-S.plan)}</div>`:''}</div>
    <div class="card"><div class="l">Законтрактовано</div><div class="v">${fbig(S.fact)}</div>${L?`<div class="bar"><i style="width:${Math.min(100,S.fact/L*100).toFixed(1)}%;background:${S.fact>L?'var(--no)':'var(--ok)'}"></i></div><div class="small muted">${(S.fact/L*100).toFixed(1)}% лимита · остаток ${fbig(L-S.fact)}</div>`:''}</div>
    <div class="card"><div class="l">Поставлено по договорам</div><div class="v">${fbig(S.deliv)}</div><div class="small muted">${S.fact?(S.deliv/S.fact*100).toFixed(1)+'% от договоров':''}${S.lag?' · <b style="color:var(--no)">отстают: '+S.lag+'</b>':''}</div></div>
@@ -846,8 +843,8 @@ function svodScreen(){
    return `<div class="sh">Бюджет на ${Y()} год по филиалам, ₸</div><div class="tw" style="max-height:none"><table class="sv"><thead><tr><th style="text-align:left">Канал</th>${BR.map(b=>`<th>${esc(b.n)}</th>`).join('')}<th>Итого</th></tr></thead><tbody>`+
    K.map(([k,n])=>`<tr><td><b>${n}</b></td>${BR.map(b=>`<td class="n">${fm(M[b.id][k])}<div class="s muted">${M[b.id].n[k]} поз.</div></td>`).join('')}<td class="n"><b>${fm(tb(k))}</b></td></tr>`).join('')+
    `<tr class="tot"><td>ВСЕГО</td>${BR.map(b=>`<td class="n">${fm(K.reduce((s,[k])=>s+M[b.id][k],0))}</td>`).join('')}<td class="n">${fm(K.reduce((s,[k])=>s+tb(k),0))}</td></tr>
-   ${(()=>{const X=BR.map(b=>execStats(b.id)),sm=f=>X.reduce((s,x)=>s+(x[f]||0),0),row=(n,f,st)=>`<tr><td><b>${n}</b></td>${X.map(x=>`<td class="n" style="${st?st(x):''}">${f(x)}</td>`).join('')}<td class="n"><b>${f({lim:sm('lim'),plan:sm('plan'),fact:sm('fact'),deliv:sm('deliv'),eco:sm('eco'),fund:sm('fund'),vtmp:sm('vtmp')})}</b></td></tr>`;
-    return row('Сумма в фонд',x=>x.fund!=null?fm(x.fund):'—')+row('минус ВТМП',x=>x.vtmp?fm(x.vtmp):'—')+row('Выделено на ЛС и МИ (лимит)',x=>x.lim!=null&&x.lim?fm(x.lim):'—')+row('Резерв (лимит − заявка)',x=>x.lim?fm(x.lim-x.plan):'—',x=>x.lim&&x.plan>x.lim?'color:var(--no)':'')+row('Законтрактовано',x=>fm(x.fact))+row('Освоение лимита (договоры)',x=>x.lim?(x.fact/x.lim*100).toFixed(1)+'%':'—')+row('Поставлено',x=>fm(x.deliv))+row('Экономия (+) / превышение (−)',x=>(x.eco>=0?'+':'−')+fm(Math.abs(x.eco)),x=>x.eco<0?'color:var(--no)':'color:var(--ok)')})()}</tbody></table></div>
+   ${(()=>{const X=BR.map(b=>execStats(b.id)),sm=f=>X.reduce((s,x)=>s+(x[f]||0),0),row=(n,f,st)=>`<tr><td><b>${n}</b></td>${X.map(x=>`<td class="n" style="${st?st(x):''}">${f(x)}</td>`).join('')}<td class="n"><b>${f({lim:sm('lim'),plan:sm('plan'),fact:sm('fact'),deliv:sm('deliv'),eco:sm('eco')})}</b></td></tr>`;
+    return row('Выделено на заявку',x=>x.lim!=null&&x.lim?fm(x.lim):'—')+row('Резерв (лимит − заявка)',x=>x.lim?fm(x.lim-x.plan):'—',x=>x.lim&&x.plan>x.lim?'color:var(--no)':'')+row('Законтрактовано',x=>fm(x.fact))+row('Освоение лимита (договоры)',x=>x.lim?(x.fact/x.lim*100).toFixed(1)+'%':'—')+row('Поставлено',x=>fm(x.deliv))+row('Экономия (+) / превышение (−)',x=>(x.eco>=0?'+':'−')+fm(Math.abs(x.eco)),x=>x.eco<0?'color:var(--no)':'color:var(--ok)')})()}</tbody></table></div>
    <div class="tools"><button class="bt xl" data-xlbud="1">⤓ Бюджет в Excel</button><button class="bt pr" data-go="mon">Мониторинг дефицита и договоров</button></div>`})()}
   <div class="tools"><div class="search" style="flex:1;min-width:220px;margin:0">${SRCH}<input id="fq" type="search" placeholder="Найти позицию" autocomplete="off" value="${esc(F.q)}"></div>${chanSel()}
    <label class="small"><input type="checkbox" id="fonly" ${F.onlyQ?'checked':''}> только заполненные</label><button class="bt xl" data-xlsv="all">⤓ Excel: свод</button><button class="bt xl" data-xlsv="СКФ">⤓ для СК-Фармации</button><button class="bt xl" data-xlsv="вне">⤓ для med.ecc.kz</button><button class="bt xl" data-xlsv="ПЛ">⤓ платные</button><button class="bt" data-print="1">Печать</button></div>
@@ -1015,7 +1012,7 @@ function exportBudget(){const M=budget(),K=[['СКФ','Заявка в СК-Фа
   K.forEach(([k,n])=>out.push([{v:n,s:3},...BR.map(b=>({v:Math.round(M[b.id][k]*100)/100,s:2})),{v:Math.round(BR.reduce((s,b)=>s+M[b.id][k],0)*100)/100,s:6}]));
   out.push([{v:'ВСЕГО',s:7},...BR.map(b=>({v:Math.round(K.reduce((s,[k])=>s+M[b.id][k],0)*100)/100,s:6})),{v:Math.round(BR.reduce((s,b)=>s+K.reduce((t,[k])=>t+M[b.id][k],0),0)*100)/100,s:6}]);
   const X=BR.map(b=>execStats(b.id)),sm=f=>X.reduce((s,x)=>s+(x[f]||0),0),R=v=>Math.round((v||0)*100)/100;
-  [['Сумма в фонд',x=>x.fund||0],['минус ВТМП',x=>x.vtmp||0],['Выделено на ЛС и МИ (лимит)',x=>x.lim||0],['Резерв (лимит − заявка)',x=>(x.lim||0)-x.plan],['Законтрактовано',x=>x.fact],['Поставлено',x=>x.deliv],['Экономия (+) / превышение (−)',x=>x.eco]].forEach(([n,f])=>out.push([{v:n,s:7},...X.map(x=>({v:R(f(x)),s:2})),{v:R(f({lim:sm('lim'),plan:sm('plan'),fact:sm('fact'),deliv:sm('deliv'),eco:sm('eco'),fund:sm('fund'),vtmp:sm('vtmp')})),s:6}]));
+  [['Выделено на заявку',x=>x.lim||0],['Резерв (лимит − заявка)',x=>(x.lim||0)-x.plan],['Законтрактовано',x=>x.fact],['Поставлено',x=>x.deliv],['Экономия (+) / превышение (−)',x=>x.eco]].forEach(([n,f])=>out.push([{v:n,s:7},...X.map(x=>({v:R(f(x)),s:2})),{v:R(f({lim:sm('lim'),plan:sm('plan'),fact:sm('fact'),deliv:sm('deliv'),eco:sm('eco')})),s:6}]));
   out.push([]);out.push([{v:'Составил: ____________________ / '+P.name+' /'}]);
   download(xlsx('Бюджет',out,[30,18,18,20,18]),`Byudzhet_${Y()}.xlsx`)}
 const PERH=['Код','Наименование','Торговое наименование','Лек. форма / характеристика','Ед. изм.','Тип','Канал','Цена СК-Фармация','Предельная Приказ-96','Предельная Приказ-77','Предельная Приказ-94','Своя цена'];
@@ -1131,7 +1128,7 @@ document.addEventListener('change',async ev=>{const t=ev.target;
   if(t.dataset.stk){const [b,id]=t.dataset.stk.split('|');const v=num(t.value);if(v==null){const k=kM(b,id);if(KV[k])await put(k,Object.assign({},KV[k].v,{q:null}),true);else return}else await put(kM(b,id),{q:v,d:TODAY()},true);return}
   if(t.dataset.dl&&DRAFT){render();return}
   if(t.dataset.bdf){const [b,k]=t.dataset.bdf.split('|');const v=Object.assign({},budOf(b));v[k]=num(t.value);await put(kB(b),v);toast('Сохранено');return}
-  if(t.dataset.bud){await put(kB(t.dataset.bud),Object.assign({},budOf(t.dataset.bud),{sum:num(t.value)}),true);pendingRender=false;toast('Лимит сохранён');return}
+  if(t.dataset.bud){await put(kB(t.dataset.bud),{sum:num(t.value)});render();toast('Сохранено');return}
   if(t.dataset.cm){const [br,id]=t.dataset.cm.split('|');await put(kE(br,id),Object.assign({},ent(br,id),{c:t.value.trim()}),true);return}
   if(t.id==='fileIn'&&t.files[0]){const f=t.files[0],FS=[...t.files],mode=t.dataset.mode;t.value='';t.multiple=false;
     try{if(mode==='restore'){const d=JSON.parse(await f.text());if(!d||!d.kv)throw new Error('Файл копии не подходит');if(!confirm('Загрузить копию? Совпадающие данные будут заменены.'))return;
