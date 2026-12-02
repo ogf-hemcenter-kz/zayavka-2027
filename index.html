@@ -946,10 +946,14 @@ function exportBrCh(br,ch){
   const skf=ch==='СКФ';
   const hd=skf?['№','МНН / наименование','Торговое наименование','Лек. форма / характеристика','Ед. изм.','Количество','Цена СК-Фармация, ₸','Сумма, ₸','Примечание']:['№','Наименование (МНН / ИМН)','Характеристика (лек. форма, дозировка, описание)','Ед. изм.','Количество','Цена за ед., ₸','Сумма, ₸','Предельная цена, ₸','Источник предельной','Как определена цена','Торговое наименование (ориентир)','Примечание'];
   const out=[[{v:(skf?'Заявка в ТОО «СК-Фармация» на ':'План закупа ЛС и МИ (веб-портал med.ecc.kz) на ')+Y()+' год — филиал '+brN(br),s:8}],[{v:'ТОО «Центр гематологии» · '+new Date().toLocaleDateString('ru-RU')}],hd.map(v=>({v,s:1}))];let tot=0;
-  list.forEach(({it,c},i)=>{tot+=c.sum;const T=3,N=2;
+  const pad=skf?5:4,suf=skf?' из перечня СК-Фармации':' (план закупа med.ecc.kz)',GT={ХТ:'Химиопрепараты',ЛС:'Лекарственные средства'+suf,МИ:'Медицинские изделия'+suf};
+  const subRow=(lbl,sum)=>[{v:'',s:7},{v:lbl,s:7},...Array(pad).fill({v:'',s:7}),{v:Math.round(sum*100)/100,s:6},...Array(hd.length-pad-3).fill({v:'',s:7})];
+  let no=0;['ХТ','ЛС','МИ'].forEach(g=>{const L=list.filter(x=>grp(x.it)===g);if(!L.length)return;out.push([{v:'',s:7},{v:GT[g],s:7},...Array(hd.length-2).fill({v:'',s:7})]);let st=0;
+  L.forEach(({it,c})=>{const i=no++;tot+=c.sum;st+=c.sum;const T=3,N=2;
     out.push(skf?[{v:i+1,s:T},{v:it.n,s:T},{v:it.tn||'',s:T},{v:it.f||'',s:T},{v:it.u||'',s:T},{v:c.kz,s:N},{v:c.pr.use??'',s:N},{v:c.sum?Math.round(c.sum*100)/100:'',s:N},{v:[(c.pr.sk==null?'В прайсе СКФ без цены, цена ориентировочная ('+c.pr.src.replace(/^.*ориентир:\s*/,'')+')':''),c.e.c||''].filter(Boolean).join('; '),s:T}]
       :[{v:i+1,s:T},{v:it.n,s:T},{v:it.f||'',s:T},{v:it.u||'',s:T},{v:c.kz,s:N},{v:c.pr.use??'',s:N},{v:c.sum?Math.round(c.sum*100)/100:'',s:N},{v:c.pr.ceil??'',s:N},{v:c.pr.csrc||'',s:T},{v:c.pr.src||'',s:T},{v:it.tn||'',s:T},{v:c.e.c||'',s:T}])});
-  const pad=skf?5:4;out.push([{v:'',s:7},{v:'ИТОГО',s:7},...Array(pad).fill({v:'',s:7}),{v:Math.round(tot*100)/100,s:6},...Array(hd.length-pad-3).fill({v:'',s:7})]);
+  out.push(subRow('Итого: '+GT[g].charAt(0).toLowerCase()+GT[g].slice(1),st))});
+  out.push(subRow('ВСЕГО ПО ЗАЯВКЕ',tot));
   out.push([]);out.push([{v:'Заявку составил: '+brSost(br)+' ____________________'}]);out.push([{v:'Согласовано: '+SOGL+' ____________________'}]);
   download(xlsx(skf?'Заявка СКФ':'План закупа',out,skf?[5,34,22,30,9,11,14,15,24]:[5,34,36,9,11,13,15,13,13,26,22,24],['A1:H1']),`${skf?'Zayavka_SKF':'Plan_med_ecc'}_${Y()}_${br}.xlsx`);
 }
