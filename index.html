@@ -618,6 +618,23 @@ function match1C(name,br){
 const MFLD=['ras25','dog','zak','ras','ost','neprig','need','nso','uzhe'];
 function dupPairs(br){const mine=ITEMS.filter(it=>inBr(br,it)),used=new Set(),G=[];
   mine.forEach((a,i)=>{if(used.has(a.id))return;const grp=[a];mine.slice(i+1).forEach(b=>{if(!used.has(b.id)&&sameProd(a,b)){grp.push(b);used.add(b.id)}});if(grp.length>1){used.add(a.id);G.push(grp)}});return G}
+let CHP=false;
+function cheapList(){return ITEMS.filter(it=>bk(it)==='СКФ'&&num(it.sk)!=null&&BR.some(b=>inBr(b.id,it))).map(it=>{const sk=num(it.sk);const src=[];
+   BR.forEach(b=>{if(!inBr(b.id,it))return;const z=num(ent(b.id,it.id).zp);if(z!=null&&z>0)src.push({w:b.ab||b.n,p:z})});const o=num(it.own);if(o!=null&&o>0)src.push({w:'КП',p:o});
+   if(!src.length)return null;const best=src.reduce((a,x)=>x.p<a.p?x:a);if(best.p>=sk)return null;
+   const kz=BR.reduce((a,b)=>{const c=calc(b.id,it);return a+(c.kz>0?c.kz:0)},0);return{it,sk,src,best,kz,eco:(sk-best.p)*kz,pct:(sk-best.p)/sk}}).filter(Boolean).sort((a,b)=>b.eco-a.eco)}
+function cheapHtml(){const L=cheapList();if(!L.length)return'';const E=L.reduce((a,x)=>a+x.eco,0);
+  let h=`<div class="card" style="margin-top:12px;box-shadow:inset 4px 0 var(--ok)"><div class="b">Закупаем дешевле СКФ: ${L.length} поз. · возможная экономия ${fbig(E)}</div>
+  <div class="small muted" style="margin:4px 0 8px">Позиции из прайса СКФ, которые филиалы сейчас закупают дешевле (по колонке «Цена закупа филиала» или цене КП). Ничего не меняется само: отметьте позиции и нажмите «Перевести в план med.ecc.kz» — позиция у всех филиалов перейдёт в план закупа med.ecc.kz по меньшей цене. Проверьте единицы (пара/штука, упаковка/флакон), если разница больше 50%.</div>
+  <button class="bt sm" data-chp="1">${CHP?'Скрыть список':'Показать список'}</button>`;
+  if(CHP)h+=`<div class="tools" style="margin:8px 0"><button class="bt pr sm" data-chpgo="1">Перевести отмеченные в план med.ecc.kz</button></div><div class="tw" style="max-height:none"><table class="sv"><thead><tr><th></th><th style="text-align:left">Позиция</th><th>Цена СКФ</th><th>Наша цена закупа</th><th>Дешевле на</th><th>К заявке (все филиалы)</th><th>Экономия</th></tr></thead><tbody>`+
+   L.map((x,i)=>`<tr><td><input type="checkbox" data-chpc="${x.it.id}" ${x.pct<=0.5?'checked':''} aria-label="Перевести"></td><td class="nm">${esc(x.it.n)}<div class="s">${esc(x.it.f||'')} · ${esc(x.it.u||'')}</div></td><td class="n">${fm(x.sk)}</td><td class="n" style="color:var(--ok);font-weight:700">${fm(x.best.p)}<div class="s muted">${x.src.map(z=>esc(z.w)+': '+fm(z.p)).join(' · ')}</div></td><td class="n"${x.pct>0.5?' style="color:var(--no);font-weight:700" title="Проверьте единицы"':''}>${pP(x.pct)}%</td><td class="n">${fq(x.kz)}</td><td class="n">${fm(x.eco)}</td></tr>`).join('')+'</tbody></table></div>';
+  return h+'</div>'}
+async function cheapGo(){const ids=[...document.querySelectorAll('input[data-chpc]:checked')].map(x=>x.dataset.chpc);if(!ids.length){toast('Ничего не отмечено');return}
+  const L=cheapList().filter(x=>ids.includes(x.it.id));
+  if(!confirm('Перевести '+L.length+' поз. из СКФ в план закупа med.ecc.kz по нашей цене закупа?\nИзменение общее для всех филиалов. Вернуть можно в карточке позиции: «Канал закупа» → «Авто».'))return;
+  const list=L.map(x=>['i:'+x.it.id,Object.assign({},KV['i:'+x.it.id].v,{self:true,own:Math.round(x.best.p*100)/100})]);
+  if(await putMany(list)){toast('Переведено: '+list.length);render()}}
 function xdupGroups(){
   const used=ITEMS.filter(it=>BR.some(b=>inBr(b.id,it))),seen=new Set(),G=[];
   used.forEach((a,i)=>{if(seen.has(a.id))return;const g=[a];used.slice(i+1).forEach(b=>{if(!seen.has(b.id)&&sameProd(a,b)&&!((a.t==='МИ'||isMI(a.n))&&norm(a.f)!==norm(b.f))){g.push(b);seen.add(b.id)}});if(g.length>1){seen.add(a.id);G.push(g)}});
@@ -860,7 +877,7 @@ function svodScreen(){
   <div class="kp"><div class="card"><div class="l">Итого к заявке</div><div class="v">${fbig(tot)}</div><div class="small" style="margin-top:4px"><b>Химиотерапия ${fbig(TG.ХТ)}</b>${tot?' ('+Math.round(TG.ХТ/tot*100)+'%)':''}<br>прочие ЛС ${fbig(TG.ЛС)} · МИ ${fbig(TG.МИ)}</div></div><div class="card" style="box-shadow:inset 4px 0 var(--skf)"><div class="l">СК-Фармация</div><div class="v">${fbig(T['СКФ'])}</div></div><div class="card" style="box-shadow:inset 4px 0 var(--out)"><div class="l">План закупа med.ecc.kz</div><div class="v">${fbig(T['вне СКФ'])}</div></div><div class="card" style="box-shadow:inset 4px 0 #7a4fb0"><div class="l">Платные (свой закуп)</div><div class="v">${fbig(T['ПЛ'])}</div>${ECO?`<div class="small" style="color:${ECO>=0?'var(--ok)':'var(--no)'}">${ECO>=0?'экономия к СКФ ':'дороже СКФ на '}${fbig(Math.abs(ECO))}</div>`:''}</div>
   ${BR.map(b=>{const s=stOf(b.id),inc=inSv(b.id);return `<div class="card" style="${inc?'':'opacity:.6'}"><div class="l">${esc(b.n)}</div><div class="v" style="font-size:16px">${inc?fbig(brStats(b.id).sum):'не в своде'}</div><span class="pill ${STS[s.st][1]}" style="margin:4px 0 0">${STS[s.st][0]}</span></div>`}).join('')}</div>
   <div class="card small" style="margin-top:10px">${F.drafts?'Показаны <b>все</b> филиалы, включая незаконченные заявки (черновой просмотр).':'В свод входят только заявки со статусом «Сдано на свод» или «Утверждено ОГФ»'+(svBR().length<BR.length?'. Пока не сдали: <b>'+BR.filter(b=>!inSv(b.id)).map(b=>esc(b.n)).join(', ')+'</b>.':'.')} <label style="margin-left:8px"><input type="checkbox" id="fdraft" ${F.drafts?'checked':''}> показать и незаконченные заявки</label></div>
-  ${xdupHtml()}
+  ${cheapHtml()}${xdupHtml()}
   ${(()=>{const M=budget(),K=[['СКФ','Заявка в СК-Фармацию'],['вне СКФ','План закупа med.ecc.kz'],['ПЛ','Платные (свой закуп)']];const tb=k=>BR.reduce((s,b)=>s+M[b.id][k],0);
    return `<div class="sh">Бюджет на ${Y()} год по филиалам, ₸</div><div class="tw" style="max-height:none"><table class="sv"><thead><tr><th style="text-align:left">Канал</th>${BR.map(b=>`<th>${esc(b.n)}</th>`).join('')}<th>Итого</th></tr></thead><tbody>`+
    K.map(([k,n])=>`<tr><td><b>${n}</b></td>${BR.map(b=>`<td class="n">${fm(M[b.id][k])}<div class="s muted">${M[b.id].n[k]} поз.</div></td>`).join('')}<td class="n"><b>${fm(tb(k))}</b></td></tr>`).join('')+
@@ -1197,7 +1214,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button,a
   if(d.add){await addFromPrice(d.add,d.pay!=null);return}
   if(d.pay){const [id,v]=d.pay.split('|');if(KV['i:'+id])await put('i:'+id,Object.assign({},KV['i:'+id].v,{pay:v==='1'}));const it=BYID[id];toast(it?'Канал: '+CHN[bk(it)]:'Сохранено');return}
   if(d.pick){const inp=document.querySelector(`#ef input[name="${d.pick}"]`);if(inp){inp.value=fq(num(d.v));inp.focus()}$('mr-'+d.pick).innerHTML='';return}
-  if(d.xlbr){exportBr(d.xlbr);return}if(d.xlbc){const [b,c]=d.xlbc.split('|');exportBrCh(b,c);return}if(d.xlsv){exportSvod(d.xlsv);return}if(d.xlmb){exportMedEccBr();return}if(d.xdup){XDUP=!XDUP;render();return}if(d.xdm!=null){await xdupMerge(+d.xdm);return}if(d.xlper){exportPer();return}
+  if(d.xlbr){exportBr(d.xlbr);return}if(d.xlbc){const [b,c]=d.xlbc.split('|');exportBrCh(b,c);return}if(d.xlsv){exportSvod(d.xlsv);return}if(d.xlmb){exportMedEccBr();return}if(d.xdup){XDUP=!XDUP;render();return}if(d.chp){CHP=!CHP;render();return}if(d.chpgo){await cheapGo();return}if(d.xdm!=null){await xdupMerge(+d.xdm);return}if(d.xlper){exportPer();return}
   if(d.probsave){const id=d.probsave,rs=[...document.querySelectorAll('#pbx input:checked')].map(i=>PROBR[+i.value]);if(!rs.length){toast('Отметьте хотя бы одну причину');return}
     await put('i:'+id,Object.assign({},KV['i:'+id].v,{prob:{r:rs,sz:+$('psz').value,by:P.name}}));toast('Позиция отмечена как проблемная');return}
   if(d.probclr){const v=Object.assign({},KV['i:'+d.probclr].v);delete v.prob;await put('i:'+d.probclr,v);return}if(d.xlm){exportMon(d.xlm);return}if(d.xlc){exportCon(d.xlc);return}
