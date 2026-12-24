@@ -618,6 +618,27 @@ function match1C(name,br){
 const MFLD=['ras25','dog','zak','ras','ost','neprig','need','nso','uzhe'];
 function dupPairs(br){const mine=ITEMS.filter(it=>inBr(br,it)),used=new Set(),G=[];
   mine.forEach((a,i)=>{if(used.has(a.id))return;const grp=[a];mine.slice(i+1).forEach(b=>{if(!used.has(b.id)&&sameProd(a,b)){grp.push(b);used.add(b.id)}});if(grp.length>1){used.add(a.id);G.push(grp)}});return G}
+function xdupGroups(){
+  const used=ITEMS.filter(it=>BR.some(b=>inBr(b.id,it))),seen=new Set(),G=[];
+  used.forEach((a,i)=>{if(seen.has(a.id))return;const g=[a];used.slice(i+1).forEach(b=>{if(!seen.has(b.id)&&sameProd(a,b)){g.push(b);seen.add(b.id)}});if(g.length>1){seen.add(a.id);G.push(g)}});
+  return G.map(g=>({g,rows:g.map(it=>{const pr=price(it);return{it,pr,br:BR.map(b=>{if(!inBr(b.id,it))return null;const c=calc(b.id,it);return{b,kz:c.kz,need:num(c.e.need)}})}}),ch:new Set(g.map(it=>bk(it))).size>1}))
+   .sort((a,b)=>(b.ch-a.ch)||String(a.g[0].n).localeCompare(String(b.g[0].n),'ru'))}
+let XDUP=false;
+function xdupBest(G){return G.rows.slice().sort((a,b)=>{const pa=num(a.pr.use),pb=num(b.pr.use);if(pa==null)return 1;if(pb==null)return -1;return pa-pb||(b.it.ch==='СКФ')-(a.it.ch==='СКФ')})[0].it.id}
+function xdupHtml(){const L=xdupGroups();if(!L.length)return'';const nch=L.filter(x=>x.ch).length;
+  let h=`<div class="card" style="margin-top:12px;box-shadow:inset 4px 0 var(--no)"><div class="b">Одинаковые позиции разными строками: ${L.length}${nch?` · <span style="color:var(--no)">из них в разных каналах (СКФ / med.ecc.kz): ${nch}</span>`:''}</div>
+   <div class="small muted" style="margin:4px 0 8px">Один и тот же препарат (МНН, форма, дозировка) филиалы заявили разными строками — например, один через СКФ, другой на med.ecc.kz. Выберите строку, в которую объединить (по умолчанию — с меньшей ценой), и нажмите «Объединить»: количества всех филиалов перенесутся в неё.</div>
+   <button class="bt sm" data-xdup="1">${XDUP?'Скрыть список':'Показать список'}</button>`;
+  if(XDUP)h+=`<div class="tw" style="max-height:none;margin-top:8px"><table class="sv"><thead><tr><th></th><th style="text-align:left">Строка в заявке</th><th>Канал</th><th>Цена, ₸</th>${BR.map(b=>`<th>${esc(b.ab||b.n)}<div class="s">к заявке</div></th>`).join('')}<th></th></tr></thead><tbody>`+
+   L.map((G,gi)=>{const best=xdupBest(G);return G.rows.map((r,ri)=>`<tr style="${ri===0?'border-top:2px solid var(--line,#999)':''}"><td><input type="radio" name="xd${gi}" value="${r.it.id}" ${r.it.id===best?'checked':''} aria-label="Объединить сюда"></td><td class="nm">${esc(r.it.n)}<div class="s">${esc(r.it.f||'')} · ${esc(r.it.u||'')}${r.it.tn?' · '+esc(r.it.tn):''}</div></td><td>${chPill(r.it)}</td><td class="n"${r.it.id===best?' style="color:var(--ok);font-weight:700"':''}>${fm(r.pr.use)}</td>${r.br.map(x=>`<td class="n">${x?fq(x.kz):''}</td>`).join('')}<td>${ri===0?`<button class="bt sm pr" data-xdm="${gi}">Объединить</button>`:''}</td></tr>`).join('')}).join('')+`</tbody></table></div>`;
+  return h+'</div>'}
+async function xdupMerge(gi){const G=xdupGroups()[gi];if(!G)return;const sel=document.querySelector('input[name="xd'+gi+'"]:checked');const tid=sel?sel.value:xdupBest(G);const T=G.rows.find(r=>r.it.id===tid);
+  const others=G.rows.filter(r=>r.it.id!==tid);
+  if(!confirm('Объединить в строку:\n'+T.it.n+' — '+String(T.it.f||'').slice(0,70)+' ('+chName(T.it)+', цена '+fm(T.pr.use)+')?\n\nКоличества филиалов из '+others.length+' других строк перенесутся в неё, те строки уберутся из заявок филиалов.'))return;
+  const list=[];BR.forEach(b=>{const src=others.filter(r=>inBr(b.id,r.it));if(!src.length)return;const v=Object.assign({},ent(b.id,tid),{on:true,_f:'merge'});delete v.off;
+    src.forEach(r=>{const e=ent(b.id,r.it.id);MFLD.forEach(f=>{const x=num(e[f]);if(x!=null)v[f]=Math.round(((num(v[f])||0)+x)*100)/100});if(e.c)v.c=(v.c?v.c+'; ':'')+e.c;if(num(v.zp)==null&&num(e.zp)!=null)v.zp=e.zp;list.push([kE(b.id,r.it.id),{off:true,_f:'off'}])});
+    list.unshift([kE(b.id,tid),v])});
+  if(await putMany(list)){toast('Объединено');render()}}
 async function mergeDups(br){const G=dupPairs(br);if(!G.length){alert('Одинаковых позиций (тот же МНН, форма и дозировка) в заявке филиала не найдено.');return}
   const txt=G.map(g=>'• '+g[0].n+' — '+String(g[0].f).slice(0,60)+' ('+g.length+' строки: '+g.map(x=>x.tn||'без ТН').join(', ')+')').join('\n');
   if(!confirm('Найдены одинаковые позиции, записанные разными строками (обычно разные торговые названия в 1С):\n\n'+txt.slice(0,1800)+'\n\nОбъединить? Количества сложатся в одну строку, лишние строки уберутся из заявки филиала.'))return;
@@ -839,6 +860,7 @@ function svodScreen(){
   <div class="kp"><div class="card"><div class="l">Итого к заявке</div><div class="v">${fbig(tot)}</div><div class="small" style="margin-top:4px"><b>Химиотерапия ${fbig(TG.ХТ)}</b>${tot?' ('+Math.round(TG.ХТ/tot*100)+'%)':''}<br>прочие ЛС ${fbig(TG.ЛС)} · МИ ${fbig(TG.МИ)}</div></div><div class="card" style="box-shadow:inset 4px 0 var(--skf)"><div class="l">СК-Фармация</div><div class="v">${fbig(T['СКФ'])}</div></div><div class="card" style="box-shadow:inset 4px 0 var(--out)"><div class="l">План закупа med.ecc.kz</div><div class="v">${fbig(T['вне СКФ'])}</div></div><div class="card" style="box-shadow:inset 4px 0 #7a4fb0"><div class="l">Платные (свой закуп)</div><div class="v">${fbig(T['ПЛ'])}</div>${ECO?`<div class="small" style="color:${ECO>=0?'var(--ok)':'var(--no)'}">${ECO>=0?'экономия к СКФ ':'дороже СКФ на '}${fbig(Math.abs(ECO))}</div>`:''}</div>
   ${BR.map(b=>{const s=stOf(b.id),inc=inSv(b.id);return `<div class="card" style="${inc?'':'opacity:.6'}"><div class="l">${esc(b.n)}</div><div class="v" style="font-size:16px">${inc?fbig(brStats(b.id).sum):'не в своде'}</div><span class="pill ${STS[s.st][1]}" style="margin:4px 0 0">${STS[s.st][0]}</span></div>`}).join('')}</div>
   <div class="card small" style="margin-top:10px">${F.drafts?'Показаны <b>все</b> филиалы, включая незаконченные заявки (черновой просмотр).':'В свод входят только заявки со статусом «Сдано на свод» или «Утверждено ОГФ»'+(svBR().length<BR.length?'. Пока не сдали: <b>'+BR.filter(b=>!inSv(b.id)).map(b=>esc(b.n)).join(', ')+'</b>.':'.')} <label style="margin-left:8px"><input type="checkbox" id="fdraft" ${F.drafts?'checked':''}> показать и незаконченные заявки</label></div>
+  ${xdupHtml()}
   ${(()=>{const M=budget(),K=[['СКФ','Заявка в СК-Фармацию'],['вне СКФ','План закупа med.ecc.kz'],['ПЛ','Платные (свой закуп)']];const tb=k=>BR.reduce((s,b)=>s+M[b.id][k],0);
    return `<div class="sh">Бюджет на ${Y()} год по филиалам, ₸</div><div class="tw" style="max-height:none"><table class="sv"><thead><tr><th style="text-align:left">Канал</th>${BR.map(b=>`<th>${esc(b.n)}</th>`).join('')}<th>Итого</th></tr></thead><tbody>`+
    K.map(([k,n])=>`<tr><td><b>${n}</b></td>${BR.map(b=>`<td class="n">${fm(M[b.id][k])}<div class="s muted">${M[b.id].n[k]} поз.</div></td>`).join('')}<td class="n"><b>${fm(tb(k))}</b></td></tr>`).join('')+
@@ -1175,7 +1197,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('button,a
   if(d.add){await addFromPrice(d.add,d.pay!=null);return}
   if(d.pay){const [id,v]=d.pay.split('|');if(KV['i:'+id])await put('i:'+id,Object.assign({},KV['i:'+id].v,{pay:v==='1'}));const it=BYID[id];toast(it?'Канал: '+CHN[bk(it)]:'Сохранено');return}
   if(d.pick){const inp=document.querySelector(`#ef input[name="${d.pick}"]`);if(inp){inp.value=fq(num(d.v));inp.focus()}$('mr-'+d.pick).innerHTML='';return}
-  if(d.xlbr){exportBr(d.xlbr);return}if(d.xlbc){const [b,c]=d.xlbc.split('|');exportBrCh(b,c);return}if(d.xlsv){exportSvod(d.xlsv);return}if(d.xlmb){exportMedEccBr();return}if(d.xlper){exportPer();return}
+  if(d.xlbr){exportBr(d.xlbr);return}if(d.xlbc){const [b,c]=d.xlbc.split('|');exportBrCh(b,c);return}if(d.xlsv){exportSvod(d.xlsv);return}if(d.xlmb){exportMedEccBr();return}if(d.xdup){XDUP=!XDUP;render();return}if(d.xdm!=null){await xdupMerge(+d.xdm);return}if(d.xlper){exportPer();return}
   if(d.probsave){const id=d.probsave,rs=[...document.querySelectorAll('#pbx input:checked')].map(i=>PROBR[+i.value]);if(!rs.length){toast('Отметьте хотя бы одну причину');return}
     await put('i:'+id,Object.assign({},KV['i:'+id].v,{prob:{r:rs,sz:+$('psz').value,by:P.name}}));toast('Позиция отмечена как проблемная');return}
   if(d.probclr){const v=Object.assign({},KV['i:'+d.probclr].v);delete v.prob;await put('i:'+d.probclr,v);return}if(d.xlm){exportMon(d.xlm);return}if(d.xlc){exportCon(d.xlc);return}
