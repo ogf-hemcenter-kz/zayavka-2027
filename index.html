@@ -50,7 +50,13 @@ h1{font-size:28px;font-weight:800;color:var(--navy);letter-spacing:-.02em;margin
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .bt{border:1px solid #c3cde0;border-radius:9px;padding:8px 14px;cursor:pointer;background:#fff;color:var(--navy);font-weight:700;font-size:14.5px;white-space:nowrap;box-shadow:0 1px 2px rgba(15,28,51,.06)}
 .bt:hover{border-color:var(--navy)}
-.bt.pr{background:var(--navy);border-color:var(--navy);color:#fff}.bt.ok,.bt.gr{background:var(--green);border-color:var(--green);color:#fff}.bt.xl{background:#e6f4f4;border-color:#9fd3d4;color:var(--teal)}.bt.dg{background:var(--no-soft);border-color:#efb3a6;color:var(--no)}.bt.sm{padding:5px 10px;font-size:13px}
+.bt.pr{background:var(--navy);border-color:var(--navy);color:#fff}.bt.ok,.bt.gr{background:var(--green);border-color:var(--green);color:#fff}.bt.xl{background:#e6f4f4;border-color:#9fd3d4;color:var(--teal)}
+.dlp{margin-top:14px;padding:14px;border-radius:14px;background:#f3f6fb;border:2px solid #c3cde0}.dlp h3{margin:0 0 10px;font-size:17px;color:var(--navy)}
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.dl{border-radius:12px;padding:14px 16px;color:#fff;font-weight:800;text-align:left;cursor:pointer;border:0;font-size:15.5px;line-height:1.25;box-shadow:0 2px 6px rgba(15,28,51,.15)}.dl:hover{filter:brightness(1.08)}.dl small{display:block;font-weight:500;font-size:12.5px;opacity:.92;margin-top:6px;white-space:normal}
+.dl.g{background:#1e8a4c}.dl.b{background:#1f5fa8}.dl.y{background:#f2c94c;color:#3b2f00}.dl.v{background:#7a4fb0}.dl.s{background:#6b7a90}
+.blk{margin-top:14px;border-radius:14px;padding:14px 16px;border:2px solid}.blk .bh{font-size:17px;font-weight:800;margin-bottom:4px}
+.blk.g{background:#eaf7ef;border-color:#1e8a4c}.blk.g .bh{color:#1e6b3d}.blk.o{background:#fff3e6;border-color:#e08a1e}.blk.o .bh{color:#a35a00}.bt.dg{background:var(--no-soft);border-color:#efb3a6;color:var(--no)}.bt.sm{padding:5px 10px;font-size:13px}
 .bt:disabled{opacity:.45;cursor:default}
 select.sl{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:var(--card)}
 .warn{background:var(--diff-soft);color:#6a4800;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px}
@@ -624,7 +630,7 @@ function cheapList(){return ITEMS.filter(it=>bk(it)==='СКФ'&&num(it.sk)!=null
    if(!src.length)return null;const best=src.reduce((a,x)=>x.p<a.p?x:a);if(best.p>=sk)return null;
    const kz=BR.reduce((a,b)=>{const c=calc(b.id,it);return a+(c.kz>0?c.kz:0)},0);return{it,sk,src,best,kz,eco:(sk-best.p)*kz,pct:(sk-best.p)/sk}}).filter(Boolean).sort((a,b)=>b.eco-a.eco)}
 function cheapHtml(){const L=cheapList();if(!L.length)return'';const E=L.reduce((a,x)=>a+x.eco,0);
-  let h=`<div class="card" style="margin-top:12px;box-shadow:inset 4px 0 var(--ok)"><div class="b">Закупаем дешевле СКФ: ${L.length} поз. · возможная экономия ${fbig(E)}</div>
+  let h=`<div class="blk g"><div class="bh">💰 Закупаем дешевле СКФ: ${L.length} поз. · возможная экономия ${fbig(E)}</div>
   <div class="small muted" style="margin:4px 0 8px">Позиции из прайса СКФ, которые филиалы сейчас закупают дешевле (по колонке «Цена закупа филиала» или цене КП). Позиции, уже поданные в СКФ через ЭФИС («Уже заявлено»), сюда не попадают — они остаются в СКФ. Ничего не меняется само: отметьте позиции и нажмите «Перевести в план med.ecc.kz» — позиция у всех филиалов перейдёт в план закупа med.ecc.kz по меньшей цене. Проверьте единицы (пара/штука, упаковка/флакон), если разница больше 50%.</div>
   <button class="bt sm" data-chp="1">${CHP?'Скрыть список':'Показать список'}</button>`;
   if(CHP)h+=`<div class="tools" style="margin:8px 0"><button class="bt pr sm" data-chpgo="1">Перевести отмеченные в план med.ecc.kz</button></div><div class="tw" style="max-height:none"><table class="sv"><thead><tr><th></th><th style="text-align:left">Позиция</th><th>Цена СКФ</th><th>Наша цена закупа</th><th>Дешевле на</th><th>К заявке (все филиалы)</th><th>Экономия</th></tr></thead><tbody>`+
@@ -643,7 +649,7 @@ function xdupGroups(){
 let XDUP=false;
 function xdupBest(G){return G.rows.slice().sort((a,b)=>{const pa=num(a.pr.use),pb=num(b.pr.use);if(pa==null)return 1;if(pb==null)return -1;return pa-pb||(b.it.ch==='СКФ')-(a.it.ch==='СКФ')})[0].it.id}
 function xdupHtml(){const L=xdupGroups();if(!L.length)return'';const nch=L.filter(x=>x.ch).length;
-  let h=`<div class="card" style="margin-top:12px;box-shadow:inset 4px 0 var(--no)"><div class="b">Одинаковые позиции разными строками: ${L.length}${nch?` · <span style="color:var(--no)">из них в разных каналах (СКФ / med.ecc.kz): ${nch}</span>`:''}</div>
+  let h=`<div class="blk o"><div class="bh">🔁 Одинаковые позиции разными строками: ${L.length}${nch?` · <span style="color:var(--no)">из них в разных каналах (СКФ / med.ecc.kz): ${nch}</span>`:''}</div>
    <div class="small muted" style="margin:4px 0 8px">Один и тот же препарат (МНН, форма, дозировка) филиалы заявили разными строками — например, один через СКФ, другой на med.ecc.kz. Кружком ● отметьте строку, в которую объединить (по умолчанию отмечена строка с меньшей ценой), и нажмите «Объединить в отмеченную»: количества всех филиалов перенесутся в отмеченную строку, канал (СКФ или med.ecc.kz) будет её.</div>
    <button class="bt sm" data-xdup="1">${XDUP?'Скрыть список':'Показать список'}</button>`;
   if(XDUP)h+=`<div class="tw" style="max-height:none;margin-top:8px"><table class="sv"><thead><tr><th></th><th style="text-align:left">Строка в заявке</th><th>Канал</th><th>Цена, ₸</th>${BR.map(b=>`<th>${esc(b.ab||b.n)}<div class="s">к заявке</div></th>`).join('')}<th></th></tr></thead><tbody>`+
@@ -877,6 +883,13 @@ function svodScreen(){
   <div class="kp"><div class="card"><div class="l">Итого к заявке</div><div class="v">${fbig(tot)}</div><div class="small" style="margin-top:4px"><b>Химиотерапия ${fbig(TG.ХТ)}</b>${tot?' ('+Math.round(TG.ХТ/tot*100)+'%)':''}<br>прочие ЛС ${fbig(TG.ЛС)} · МИ ${fbig(TG.МИ)}</div></div><div class="card" style="box-shadow:inset 4px 0 var(--skf)"><div class="l">СК-Фармация</div><div class="v">${fbig(T['СКФ'])}</div></div><div class="card" style="box-shadow:inset 4px 0 var(--out)"><div class="l">План закупа med.ecc.kz</div><div class="v">${fbig(T['вне СКФ'])}</div></div><div class="card" style="box-shadow:inset 4px 0 #7a4fb0"><div class="l">Платные (свой закуп)</div><div class="v">${fbig(T['ПЛ'])}</div>${ECO?`<div class="small" style="color:${ECO>=0?'var(--ok)':'var(--no)'}">${ECO>=0?'экономия к СКФ ':'дороже СКФ на '}${fbig(Math.abs(ECO))}</div>`:''}</div>
   ${BR.map(b=>{const s=stOf(b.id),inc=inSv(b.id);return `<div class="card" style="${inc?'':'opacity:.6'}"><div class="l">${esc(b.n)}</div><div class="v" style="font-size:16px">${inc?fbig(brStats(b.id).sum):'не в своде'}</div><span class="pill ${STS[s.st][1]}" style="margin:4px 0 0">${STS[s.st][0]}</span></div>`}).join('')}</div>
   <div class="card small" style="margin-top:10px">${F.drafts?'Показаны <b>все</b> филиалы, включая незаконченные заявки (черновой просмотр).':'В свод входят только заявки со статусом «Сдано на свод» или «Утверждено ОГФ»'+(svBR().length<BR.length?'. Пока не сдали: <b>'+BR.filter(b=>!inSv(b.id)).map(b=>esc(b.n)).join(', ')+'</b>.':'.')} <label style="margin-left:8px"><input type="checkbox" id="fdraft" ${F.drafts?'checked':''}> показать и незаконченные заявки</label></div>
+  <div class="dlp"><h3>📥 Выгрузки в Excel — что куда</h3><div class="dl-grid">
+   <button class="dl g" data-xlmb="1">⤓ План закупа med.ecc.kz<small>ДЛЯ ПОРТАЛА: один файл, количество и сумма по каждому филиалу. Загружается на med.ecc.kz</small></button>
+   <button class="dl b" data-xlsv="СКФ">⤓ Заявка в СК-Фармацию<small>Позиции СКФ по всем филиалам</small></button>
+   <button class="dl v" data-xlsv="ПЛ">⤓ Платные (свой закуп)<small>Закуп за счёт платных услуг, вне Правил 110</small></button>
+   <button class="dl y" data-xlsv="вне">⤓ med.ecc.kz — рабочий свод<small>Для себя: с расходом и остатками. На портал НЕ загружать</small></button>
+   <button class="dl s" data-xlsv="all">⤓ Полный свод (все каналы)<small>Для анализа ОГФ</small></button>
+  </div></div>
   ${cheapHtml()}${xdupHtml()}
   ${(()=>{const M=budget(),K=[['СКФ','Заявка в СК-Фармацию'],['вне СКФ','План закупа med.ecc.kz'],['ПЛ','Платные (свой закуп)']];const tb=k=>BR.reduce((s,b)=>s+M[b.id][k],0);
    return `<div class="sh">Бюджет на ${Y()} год по филиалам, ₸</div><div class="tw" style="max-height:none"><table class="sv"><thead><tr><th style="text-align:left">Канал</th>${BR.map(b=>`<th>${esc(b.n)}</th>`).join('')}<th>Итого</th></tr></thead><tbody>`+
@@ -886,7 +899,7 @@ function svodScreen(){
     return row('Выделено на заявку',x=>x.lim!=null&&x.lim?fm(x.lim):'—')+row('Резерв (лимит − заявка)',x=>x.lim?fm(x.lim-x.plan):'—',x=>x.lim&&x.plan>x.lim?'color:var(--no)':'')+row('Законтрактовано',x=>fm(x.fact))+row('Освоение лимита (договоры)',x=>x.lim?(x.fact/x.lim*100).toFixed(1)+'%':'—')+row('Поставлено',x=>fm(x.deliv))+row('Экономия (+) / превышение (−)',x=>(x.eco>=0?'+':'−')+fm(Math.abs(x.eco)),x=>x.eco<0?'color:var(--no)':'color:var(--ok)')})()}</tbody></table></div>
    <div class="tools"><button class="bt xl" data-xlbud="1">⤓ Бюджет в Excel</button><button class="bt pr" data-go="mon">Мониторинг дефицита и договоров</button></div>`})()}
   <div class="tools"><div class="search" style="flex:1;min-width:220px;margin:0">${SRCH}<input id="fq" type="search" placeholder="Найти позицию" autocomplete="off" value="${esc(F.q)}"></div>${chanSel()}
-   <label class="small"><input type="checkbox" id="fonly" ${F.onlyQ?'checked':''}> только заполненные</label><button class="bt xl" data-xlsv="all">⤓ Excel: свод</button><button class="bt xl" data-xlsv="СКФ">⤓ для СК-Фармации</button><button class="bt xl" data-xlmb="1">⤓ План закупа med.ecc.kz (для портала)</button><button class="bt xl" data-xlsv="вне">⤓ med.ecc.kz: рабочий свод (с расходом)</button><button class="bt xl" data-xlsv="ПЛ">⤓ платные</button><button class="bt" data-print="1">Печать</button></div>
+   <label class="small"><input type="checkbox" id="fonly" ${F.onlyQ?'checked':''}> только заполненные</label><button class="bt" data-print="1">Печать</button></div>
   <div class="tw"><table class="sv"><thead><tr><th rowspan="2">№</th><th rowspan="2" style="text-align:left">Наименование, форма, ед.</th><th rowspan="2">Канал</th><th rowspan="2">Цена, ₸</th><th class="g26" colspan="2">Факт ${Y()-1} (все филиалы)</th><th class="g27" colspan="${BR.length+1}">К заявке ${Y()}</th><th rowspan="2">Сумма, ₸</th><th rowspan="2">Проверка цены</th></tr>
   <tr><th class="g26">Израсходовано</th><th class="g26">Остаток 31.12</th>${BR.map(b=>`<th class="g27">${esc(b.n)}${inSv(b.id)?'':'<div class="s muted">не сдано</div>'}</th>`).join('')}<th class="g27">Итого</th></tr></thead><tbody>`+
   (()=>{const G={};rows.forEach(r=>{const g=grp(r.it),x=G[g]||(G[g]={n:0,s:0});x.n++;x.s+=r.sum});window.__SG=G;return ''})()+
