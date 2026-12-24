@@ -178,7 +178,7 @@ function derive(){
    п.4, п.11 — закуп по ценам, не превышающим предельные по МНН (Приказ ДСМ-96) и по ТН (Приказ ДСМ-77), при наличии.
    Ценовое предложение отклоняется и при превышении цен Приказа ДСМ-94 (опт) — это проверка.
    «Платные» — закуп за счёт платных услуг, Правила 110 не применяются (отмечается вручную). */
-function chRule(it){return it.pay?'ПЛ':((it.inSk||num(it.sk)!=null)?'СКФ':'вне СКФ')}
+function chRule(it){return it.pay?'ПЛ':(it.self?'вне СКФ':((it.inSk||num(it.sk)!=null)?'СКФ':'вне СКФ'))}
 const bk=it=>it.ch==='СКФ'?'СКФ':it.ch==='ПЛ'?'ПЛ':'вне СКФ';
 const CHN={СКФ:'СК-Фармация (Приказ 88)','вне СКФ':'med.ecc.kz (план закупа)',ПЛ:'платные (свой закуп)'};
 function price(it){
@@ -620,7 +620,7 @@ function dupPairs(br){const mine=ITEMS.filter(it=>inBr(br,it)),used=new Set(),G=
   mine.forEach((a,i)=>{if(used.has(a.id))return;const grp=[a];mine.slice(i+1).forEach(b=>{if(!used.has(b.id)&&sameProd(a,b)){grp.push(b);used.add(b.id)}});if(grp.length>1){used.add(a.id);G.push(grp)}});return G}
 function xdupGroups(){
   const used=ITEMS.filter(it=>BR.some(b=>inBr(b.id,it))),seen=new Set(),G=[];
-  used.forEach((a,i)=>{if(seen.has(a.id))return;const g=[a];used.slice(i+1).forEach(b=>{if(!seen.has(b.id)&&sameProd(a,b)){g.push(b);seen.add(b.id)}});if(g.length>1){seen.add(a.id);G.push(g)}});
+  used.forEach((a,i)=>{if(seen.has(a.id))return;const g=[a];used.slice(i+1).forEach(b=>{if(!seen.has(b.id)&&sameProd(a,b)&&!((a.t==='МИ'||isMI(a.n))&&norm(a.f)!==norm(b.f))){g.push(b);seen.add(b.id)}});if(g.length>1){seen.add(a.id);G.push(g)}});
   return G.map(g=>({g,rows:g.map(it=>{const pr=price(it);return{it,pr,br:BR.map(b=>{if(!inBr(b.id,it))return null;const c=calc(b.id,it);return{b,kz:c.kz,need:num(c.e.need)}})}}),ch:new Set(g.map(it=>bk(it))).size>1}))
    .sort((a,b)=>(b.ch-a.ch)||String(a.g[0].n).localeCompare(String(b.g[0].n),'ru'))}
 let XDUP=false;
@@ -923,13 +923,13 @@ function itemEdit(id){
   <div class="two"><div><label>Торговое наименование</label><input name="tn" value="${esc(it.tn||'')}"></div><div><label>Лек. форма / характеристика</label><input name="f" value="${esc(it.f||'')}"></div></div>
   <div class="three"><div><label>Ед. изм.</label><input name="u" value="${esc(it.u||'')}"></div><div><label>Тип</label><select name="t">${o(it.t,'ЛС')}${o(it.t,'МИ')}</select><label>Группа в заявке</label><select name="grp"><option value=""${!it.grp?' selected':''}>авто: ${GRPN[grp(Object.assign({},it,{grp:''}))]}</option>${o(it.grp,'ХТ','Химиотерапия')}${o(it.grp,'ЛС','Прочие ЛС')}${o(it.grp,'МИ','Медицинские изделия')}</select></div><div><label>Источник финансирования</label><select name="pay"><option value="0"${!it.pay?' selected':''}>ГОБМП/ОСМС (Правила 110)</option><option value="1"${it.pay?' selected':''}>Платные (свой закуп)</option></select></div></div>
   <div class="three"><div><label>Цена СК-Фармация, ₸</label><input name="sk" inputmode="decimal" value="${fq(num(it.sk))}"></div><div><label>Предельная по МНН (Приказ-96), ₸</label><input name="p96" inputmode="decimal" value="${fq(num(it.p96))}"></div><div><label>Предельная по ТН (Приказ-77), ₸</label><input name="p77" inputmode="decimal" value="${fq(num(it.p77))}"></div></div>
-  <div class="three"><div><label>Предельная ТН опт (Приказ-94), ₸</label><input name="p94" inputmode="decimal" value="${fq(num(it.p94))}"></div><div><label>Цена по коммерческим предложениям / поставщика, ₸</label><input name="own" inputmode="decimal" value="${fq(num(it.own))}"></div><div></div></div>
+  <div class="three"><div><label>Предельная ТН опт (Приказ-94), ₸</label><input name="p94" inputmode="decimal" value="${fq(num(it.p94))}"></div><div><label>Цена по коммерческим предложениям / поставщика, ₸</label><input name="own" inputmode="decimal" value="${fq(num(it.own))}"></div><div><label>Канал закупа (ГОБМП/ОСМС)</label><select name="self"><option value="0"${!it.self?' selected':''}>Авто: есть в прайсе СКФ → СКФ</option><option value="1"${it.self?' selected':''}>Закупаем сами на med.ecc.kz (дешевле СКФ)</option></select></div></div>
   <div class="card" style="margin-top:12px"><div class="small b">Подобрать цену из загруженных баз</div><div class="two">${PLK.map(t=>`<div><label>Поиск: ${esc(PLS[t])}</label><input id="ms-${t}" placeholder="${PL[t].length?'начните вводить':'не загружено'}" ${PL[t].length?'':'disabled'} autocomplete="off"><div id="mr-${t}"></div></div>`).join('')}</div></div>
   <div class="tools" style="margin-top:16px"><button class="bt pr" type="submit">Сохранить</button><button class="bt" type="button" data-go="p">Отмена</button><span style="flex:1"></span>${id!=='new'?'<button class="bt" type="button" data-go="i-'+esc(id)+'">Данные филиалов</button><button class="bt dg" type="button" data-delitem="'+esc(id)+'">Удалить</button>':''}</div></form>`;
   PLK.forEach(t=>{const inp=$('ms-'+t);if(!inp)return;inp.oninput=()=>{const w=words(inp.value),box=$('mr-'+t);if(w.length<1||inp.value.length<2){box.innerHTML='';return}
     const m=[];for(let i=0;i<PL[t].length&&m.length<30;i++){const r=PL[t][i];if(hit(r[0]+' '+(r[1]||'')+' '+(r[2]||''),w))m.push(r)}
     box.innerHTML=m.length?'<div class="match">'+m.map((r,j)=>`<button type="button" data-pick="${t}" data-v="${esc(num(r[4]))}">${esc(r[0])}${r[1]?' · '+esc(r[1]):''} — ${esc(r[2]||'')} · <b>${fm(num(r[4]))} ₸</b></button>`).join('')+'</div>':'<div class="small muted">не найдено</div>'}});
-  $('ef').onsubmit=async ev=>{ev.preventDefault();const fd=new FormData(ev.target),v=Object.assign({},id==='new'?{}:KV['i:'+id].v);['n','tn','f','u','t','grp'].forEach(k=>v[k]=String(fd.get(k)||'').trim());if(!v.grp)delete v.grp;v.pay=fd.get('pay')==='1';['sk','p96','p77','p94','own'].forEach(k=>v[k]=num(fd.get(k)));
+  $('ef').onsubmit=async ev=>{ev.preventDefault();const fd=new FormData(ev.target),v=Object.assign({},id==='new'?{}:KV['i:'+id].v);['n','tn','f','u','t','grp'].forEach(k=>v[k]=String(fd.get(k)||'').trim());if(!v.grp)delete v.grp;v.pay=fd.get('pay')==='1';v.self=fd.get('self')==='1';['sk','p96','p77','p94','own'].forEach(k=>v[k]=num(fd.get(k)));
     if(!v.n)return;if(await put('i:'+(id==='new'?newId():id),v)){toast('Сохранено');go('p')}};
 }
 const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
